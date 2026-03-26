@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code Channels × Discord 導入ガイド</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.8; padding: 2rem; }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { color: #58a6ff; font-size: 2rem; margin-bottom: 0.3rem; border-bottom: 2px solid #30363d; padding-bottom: 0.5rem; }
+  .subtitle { color: #8b949e; font-size: 1rem; margin-bottom: 2rem; }
+  h2 { color: #79c0ff; font-size: 1.5rem; margin: 2.5rem 0 1rem; border-left: 4px solid #58a6ff; padding-left: 0.8rem; }
+  h3 { color: #d2a8ff; font-size: 1.15rem; margin: 1.5rem 0 0.5rem; }
+  p { margin: 0.5rem 0; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+  th { background: #161b22; color: #58a6ff; padding: 0.6rem 0.8rem; text-align: left; border: 1px solid #30363d; }
+  td { padding: 0.6rem 0.8rem; border: 1px solid #30363d; vertical-align: top; }
+  tr:nth-child(even) { background: #161b22; }
+  code { background: #1f2937; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.88rem; color: #e6edf3; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1rem; overflow-x: auto; margin: 0.8rem 0; font-size: 0.85rem; line-height: 1.6; }
+  pre code { background: none; padding: 0; }
+  ul, ol { padding-left: 1.5rem; }
+  li { margin: 0.4rem 0; }
+  .section { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1.5rem; margin: 1.2rem 0; }
+  .step-num { display: inline-block; background: #58a6ff; color: #0d1117; font-weight: bold; border-radius: 50%; width: 30px; height: 30px; text-align: center; line-height: 30px; margin-right: 0.5rem; font-size: 0.9rem; }
+  .step-title { font-weight: bold; color: #f0f6fc; font-size: 1.1rem; }
+  .check { color: #3fb950; }
+  .warn { color: #d29922; }
+  .error { color: #f85149; }
+  .warn-box { background: #1c1207; border: 1px solid #d29922; border-radius: 8px; padding: 1.2rem; margin: 1rem 0; }
+  .warn-box-title { color: #d29922; font-weight: bold; margin-bottom: 0.5rem; font-size: 1.05rem; }
+  .error-box { background: #1c0f13; border: 1px solid #f85149; border-radius: 8px; padding: 1.2rem; margin: 1rem 0; }
+  .error-box-title { color: #f85149; font-weight: bold; margin-bottom: 0.5rem; font-size: 1.05rem; }
+  .tip-box { background: #0f1c1a; border: 1px solid #3fb950; border-radius: 8px; padding: 1.2rem; margin: 1rem 0; }
+  .tip-box-title { color: #3fb950; font-weight: bold; margin-bottom: 0.5rem; font-size: 1.05rem; }
+  .prereq { background: #1a1a2e; border: 1px solid #6e40c9; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+  .prereq-title { color: #d2a8ff; font-weight: bold; font-size: 1.1rem; margin-bottom: 0.8rem; }
+  .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
+  .badge-required { background: #3b1a1a; color: #f85149; }
+  .badge-optional { background: #1a2a1a; color: #3fb950; }
+  .flow-diagram { text-align: center; margin: 1.5rem 0; font-size: 0.95rem; }
+  .flow-box { display: inline-block; background: #161b22; border: 2px solid #58a6ff; border-radius: 8px; padding: 0.5rem 1rem; margin: 0.3rem; }
+  .flow-arrow { color: #58a6ff; font-size: 1.5rem; vertical-align: middle; margin: 0 0.3rem; }
+  .toc { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
+  .toc a { color: #58a6ff; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc li { margin: 0.3rem 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Claude Code Channels × Discord 導入ガイド</h1>
+<p class="subtitle">VPS Docker環境でClaude Code ChannelsをDiscord Botとして常駐稼働させる手順書</p>
+
+<div class="toc">
+<strong>目次</strong>
+<ol>
+  <li><a href="#overview">Claude Code Channelsとは</a></li>
+  <li><a href="#prereq">事前準備チェックリスト</a></li>
+  <li><a href="#architecture">アーキテクチャ設計</a></li>
+  <li><a href="#step1">Step 1: Discord Bot作成</a></li>
+  <li><a href="#step2">Step 2: VPS Dockerコンテナ構築</a></li>
+  <li><a href="#step3">Step 3: Claude Codeセットアップ</a></li>
+  <li><a href="#step4">Step 4: Discordプラグイン設定</a></li>
+  <li><a href="#step5">Step 5: CLAUDE.md作成</a></li>
+  <li><a href="#step6">Step 6: 常駐起動</a></li>
+  <li><a href="#step7">Step 7: 動作確認</a></li>
+  <li><a href="#pitfalls">ハマりポイント集</a></li>
+  <li><a href="#coexist">既存Botとの共存パターン</a></li>
+</ol>
+</div>
+
+<!-- ===== 1. 概要 ===== -->
+<h2 id="overview">1. Claude Code Channelsとは</h2>
+<p>Claude Code Channels は、Claude Code（AnthropicのCLIツール）をDiscordのBotとして常駐させ、チャンネルに投稿されたメッセージに対してClaudeが自動応答する仕組みです。</p>
+
+<h3>従来のBot開発との違い</h3>
+<table>
+  <tr><th></th><th>従来のBot（Node.js等）</th><th>Claude Code Channels</th></tr>
+  <tr><td>コード量</td><td>数百〜数千行</td><td>CLAUDE.md（自然言語の指示）のみ</td></tr>
+  <tr><td>ロジック</td><td>自分で実装</td><td>Claudeが判断・実行</td></tr>
+  <tr><td>API連携</td><td>SDKで実装</td><td>Claudeがcurl等で実行</td></tr>
+  <tr><td>UI</td><td>ボタン・モーダル</td><td>チャット形式（対話）</td></tr>
+  <tr><td>ファイル操作</td><td>コードで実装</td><td>Claudeが直接読み書き</td></tr>
+  <tr><td>コスト</td><td>API利用料（安い）</td><td>Claude Max等のサブスクが必要</td></tr>
+</table>
+
+<div class="flow-diagram">
+  <span class="flow-box">ユーザーがDiscordに投稿</span>
+  <span class="flow-arrow">→</span>
+  <span class="flow-box">Discord Plugin が受信</span>
+  <span class="flow-arrow">→</span>
+  <span class="flow-box">Claude Code が処理</span>
+  <span class="flow-arrow">→</span>
+  <span class="flow-box">Discordに返信</span>
+</div>
+
+<!-- ===== 2. 事前準備 ===== -->
+<h2 id="prereq">2. 事前準備チェックリスト</h2>
+
+<div class="prereq">
+<div class="prereq-title">必要なもの</div>
+<table>
+  <tr><th>項目</th><th>詳細</th><th>必須</th></tr>
+  <tr><td>Anthropicアカウント</td><td>Claude Max（$100/月）以上のプラン</td><td><span class="badge badge-required">必須</span></td></tr>
+  <tr><td>VPS / サーバー</td><td>Docker対応、常時稼働できる環境</td><td><span class="badge badge-required">必須</span></td></tr>
+  <tr><td>Discord Developer Portal</td><td>Bot作成・トークン取得用</td><td><span class="badge badge-required">必須</span></td></tr>
+  <tr><td>Discordサーバー</td><td>Botを招待する先</td><td><span class="badge badge-required">必須</span></td></tr>
+  <tr><td>SSHアクセス</td><td>VPSへのログイン</td><td><span class="badge badge-required">必須</span></td></tr>
+  <tr><td>tmux</td><td>セッション永続化用</td><td><span class="badge badge-required">必須</span></td></tr>
+  <tr><td>Git / GitHub</td><td>リポジトリ連携（任意）</td><td><span class="badge badge-optional">任意</span></td></tr>
+</table>
+</div>
+
+<div class="error-box">
+<div class="error-box-title">最重要: DM受信の設定</div>
+<p>Claude Code Channels のDiscordプラグインは、初回接続時に <strong>DM（ダイレクトメッセージ）を通じてペアリング認証</strong> を行います。</p>
+<p>Discordサーバーの設定で <strong>「サーバーメンバーからのダイレクトメッセージを許可する」がOFF</strong> だと、ペアリングDMが届かず、チャンネルの設定が一切できません。</p>
+<p><strong>対処法:</strong></p>
+<ol>
+  <li>Discordアプリ → サーバー名を右クリック →「プライバシー設定」</li>
+  <li>「ダイレクトメッセージ」を <strong>ON</strong> にする</li>
+  <li>設定完了後、OFFに戻してもOK（初回のペアリングさえ通ればよい）</li>
+</ol>
+<p><span class="error">これを知らずにハマると、「Listening状態なのにメッセージが届かない」という原因不明の状況に陥ります。</span></p>
+</div>
+
+<!-- ===== 3. アーキテクチャ ===== -->
+<h2 id="architecture">3. アーキテクチャ設計</h2>
+
+<h3>1 Bot = 1 コンテナの原則</h3>
+<p>Claude Code Channelsは1つのClaude Codeプロセスにつき1つのDiscord Botトークンを使います。複数チャンネルを監視したい場合は、1つのBotに複数チャンネルを割り当てるか、Bot自体を分けます。</p>
+
+<div class="tip-box">
+<div class="tip-box-title">設計のコツ</div>
+<ul>
+  <li><strong>役割が近いチャンネルは1つのBotにまとめる</strong>（例: メニュー管理 + メモ管理 = 1Bot）</li>
+  <li><strong>CLAUDE.mdの指示が長すぎると精度が下がる</strong> → 役割が違いすぎるものは分ける</li>
+  <li><strong>requireMention</strong> を使えば、同じチャンネルを他のBotと共有できる</li>
+</ul>
+</div>
+
+<h3>ディレクトリ構成（VPS側）</h3>
+<pre><code>/opt/docker/
+├── docker-compose.yml
+├── claude-code/           # Bot A用
+│   └── Dockerfile
+├── claude-code-bot-b/     # Bot B用
+│   └── Dockerfile         # （同じDockerfileを使い回し可能）
+└── ...
+</code></pre>
+
+<!-- ===== 4. Step 1 ===== -->
+<h2 id="step1">4. Step 1: Discord Bot作成</h2>
+
+<div class="section">
+<span class="step-num">1</span><span class="step-title">Discord Developer Portalでアプリケーション作成</span>
+<ol>
+  <li><a href="https://discord.com/developers/applications" style="color:#58a6ff;">https://discord.com/developers/applications</a> を開く</li>
+  <li>「New Application」→ アプリ名を入力 →「Create」</li>
+  <li>左メニュー「Bot」→「Reset Token」→ <strong>トークンをコピー</strong>（1回しか表示されない）</li>
+</ol>
+
+<div class="warn-box">
+<div class="warn-box-title">Bot名の制約</div>
+<p>Bot名に <strong>ハイフン「-」は使用不可</strong>。CamelCase（例: MyBotClaude）やスペース区切りを使ってください。</p>
+</div>
+</div>
+
+<div class="section">
+<span class="step-num">2</span><span class="step-title">特権ゲートウェイインテントを有効化</span>
+<p>左メニュー「Bot」→ 以下を3つ全てON:</p>
+<ul>
+  <li>プレゼンスインテント（PRESENCE INTENT）→ <strong>ON</strong></li>
+  <li>サーバーメンバーインテント（SERVER MEMBERS INTENT）→ <strong>ON</strong></li>
+  <li>メッセージコンテンツインテント（MESSAGE CONTENT INTENT）→ <strong>ON</strong></li>
+</ul>
+<p>「変更を保存」をクリック</p>
+</div>
+
+<div class="section">
+<span class="step-num">3</span><span class="step-title">サーバーに招待</span>
+<ol>
+  <li>左メニュー「OAuth2」→「URLジェネレーター」</li>
+  <li>スコープ: <code>bot</code> にチェック</li>
+  <li>テキストの権限:
+    <ul>
+      <li>メッセージを送る ✅</li>
+      <li>メッセージを管理 ✅</li>
+      <li>メッセージ履歴を読む ✅</li>
+      <li>リアクションを付ける ✅</li>
+    </ul>
+  </li>
+  <li>生成されたURLをブラウザで開く → サーバーに招待</li>
+</ol>
+</div>
+
+<!-- ===== 5. Step 2 ===== -->
+<h2 id="step2">5. Step 2: VPS Dockerコンテナ構築</h2>
+
+<h3>Dockerfile</h3>
+<pre><code>FROM node:20-slim
+
+RUN apt-get update && apt-get install -y git curl unzip tmux && rm -rf /var/lib/apt/lists/*
+
+# 非rootユーザー作成（Claude Codeの要件）
+RUN useradd -m -s /bin/bash claude
+USER claude
+WORKDIR /repos
+
+# Claude Code インストール
+RUN curl -fsSL https://claude.ai/install.sh | sh
+
+# bun インストール（Discordプラグインに必要）
+RUN curl -fsSL https://bun.sh/install | bash
+
+CMD ["sleep", "infinity"]</code></pre>
+
+<div class="error-box">
+<div class="error-box-title">rootユーザーでは動かない</div>
+<p><code>--dangerously-skip-permissions</code> はrootユーザーでは使用できません。必ずDockerfile内で非rootユーザーを作成してください。</p>
+</div>
+
+<h3>docker-compose.yml（1コンテナ分の例）</h3>
+<pre><code>services:
+  claude-code-mybot:
+    build: ./claude-code-mybot
+    container_name: claude-code-mybot
+    restart: always
+    tty: true
+    stdin_open: true
+    volumes:
+      - mybot-home:/home/claude
+      - mybot-repos:/repos
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mybot-home:
+  mybot-repos:</code></pre>
+
+<h3>ビルド & 起動</h3>
+<pre><code>cd /opt/docker
+docker compose up -d --build claude-code-mybot</code></pre>
+
+<!-- ===== 6. Step 3 ===== -->
+<h2 id="step3">6. Step 3: Claude Codeセットアップ</h2>
+
+<div class="section">
+<span class="step-num">1</span><span class="step-title">パーミッション修正（初回のみ）</span>
+<pre><code># ホームディレクトリの所有者修正
+docker exec -u root claude-code-mybot chown -R claude:claude /home/claude
+
+# bunのシンボリックリンク作成（PATHに入っていないため）
+docker exec -u root claude-code-mybot ln -sf /home/claude/.bun/bin/bun /usr/local/bin/bun</code></pre>
+
+<div class="error-box">
+<div class="error-box-title">bunのPATH問題</div>
+<p>bunがPATHに入っていないと、Discordプラグインが <code>spawn bun ENOENT</code> で起動に失敗します。シンボリックリンクの作成は必須です。</p>
+</div>
+</div>
+
+<div class="section">
+<span class="step-num">2</span><span class="step-title">Claude Codeログイン（インタラクティブ操作が必要）</span>
+<pre><code># コンテナに入ってClaude Codeを起動
+docker exec -it -u claude claude-code-mybot claude
+
+# → 認証URLが表示される
+# → ブラウザで開いてAnthropicアカウントでログイン
+# → ログイン完了後、/exit で抜ける</code></pre>
+<p>※ この操作はSSH経由のインタラクティブターミナルが必要です。スクリプトでの自動化はできません。</p>
+</div>
+
+<!-- ===== 7. Step 4 ===== -->
+<h2 id="step4">7. Step 4: Discordプラグイン設定</h2>
+
+<div class="section">
+<span class="step-num">1</span><span class="step-title">プラグインインストール</span>
+<pre><code>docker exec -u claude claude-code-mybot claude plugin marketplace add anthropics/claude-plugins-official
+docker exec -u claude claude-code-mybot claude plugin install discord@claude-plugins-official</code></pre>
+</div>
+
+<div class="section">
+<span class="step-num">2</span><span class="step-title">settings.json設定</span>
+<p>bypass permissionsの確認プロンプトをスキップする設定:</p>
+<pre><code># コンテナ内に直接書き込む
+docker exec -u claude claude-code-mybot bash -c 'cat > /home/claude/.claude/settings.json << EOF
+{
+  "enabledPlugins": {
+    "discord@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "skipDangerousModePermissionPrompt": true
+}
+EOF'</code></pre>
+</div>
+
+<div class="section">
+<span class="step-num">3</span><span class="step-title">Botトークン設定（.env）</span>
+<pre><code>docker exec -u claude claude-code-mybot bash -c '
+mkdir -p /home/claude/.claude/channels/discord/approved
+echo "DISCORD_BOT_TOKEN=あなたのBotトークン" > /home/claude/.claude/channels/discord/.env
+'</code></pre>
+</div>
+
+<div class="section">
+<span class="step-num">4</span><span class="step-title">チャンネルアクセス設定（access.json）</span>
+<pre><code>docker exec -u claude claude-code-mybot bash -c 'cat > /home/claude/.claude/channels/discord/access.json << EOF
+{
+  "dmPolicy": "allowlist",
+  "allowFrom": ["あなたのDiscordユーザーID"],
+  "groups": {
+    "チャンネルID": {
+      "requireMention": false,
+      "allowFrom": []
+    }
+  },
+  "pending": {}
+}
+EOF'</code></pre>
+
+<h3>設定項目の説明</h3>
+<table>
+  <tr><th>項目</th><th>説明</th></tr>
+  <tr><td><code>dmPolicy</code></td><td><code>"allowlist"</code> = 許可リストのユーザーのみDM受付</td></tr>
+  <tr><td><code>allowFrom</code></td><td>DM許可するユーザーIDの配列</td></tr>
+  <tr><td><code>groups</code></td><td>監視するチャンネルIDとその設定</td></tr>
+  <tr><td><code>requireMention</code></td><td><code>true</code> = @メンション時のみ反応 / <code>false</code> = 全メッセージに反応</td></tr>
+</table>
+
+<div class="tip-box">
+<div class="tip-box-title">DiscordのIDを取得する方法</div>
+<p>Discordの設定 →「詳細設定」→「開発者モード」をON → ユーザー名やチャンネル名を右クリック →「IDをコピー」</p>
+</div>
+</div>
+
+<!-- ===== 8. Step 5 ===== -->
+<h2 id="step5">8. Step 5: CLAUDE.md作成（Botの頭脳）</h2>
+
+<p>CLAUDE.mdはClaude Codeの作業ディレクトリに置く設定ファイルで、Botの振る舞いを自然言語で定義します。</p>
+
+<pre><code># /repos/CLAUDE.md の例
+
+# MyBot
+
+## 担当チャンネル
+- **#general**: ユーザーの質問に回答する
+
+## 日本語で応答すること
+
+## ルール
+- 丁寧語で応答する
+- 長文は箇条書きにまとめる
+- わからない質問には「わかりません」と正直に答える
+
+## ファイル保存が必要な場合
+保存先: ~/data/ に保存し、以下を実行する:
+```bash
+cd ~/data && git add . && git commit -m "update" && git push
+```</code></pre>
+
+<div class="tip-box">
+<div class="tip-box-title">CLAUDE.mdのコツ</div>
+<ul>
+  <li>具体的な指示を書く（「適切に対応して」→「Markdown形式で箇条書きにして回答する」）</li>
+  <li>コマンドは実行可能な形で書く（Claudeはbashを実行できる）</li>
+  <li>APIキーはCLAUDE.mdに直接書いてもOK（コンテナ内部のファイルなので）</li>
+  <li>チャンネルごとの処理フローを明確に分けて書く</li>
+</ul>
+</div>
+
+<!-- ===== 9. Step 6 ===== -->
+<h2 id="step6">9. Step 6: 常駐起動</h2>
+
+<pre><code># tmuxセッションでClaude Codeを常駐起動
+docker exec -d -u claude -w /repos claude-code-mybot \
+  tmux new-session -d -s my-channel \
+  'claude --channels plugin:discord@claude-plugins-official --dangerously-skip-permissions'</code></pre>
+
+<h3>起動確認</h3>
+<pre><code># tmuxの出力を確認
+docker exec -u claude claude-code-mybot tmux capture-pane -t my-channel -p
+
+# 以下が表示されればOK:
+# Listening for channel messages from: plugin:discord@claude-plugins-official</code></pre>
+
+<h3>再起動が必要な場面</h3>
+<ul>
+  <li>access.jsonを変更した場合</li>
+  <li>CLAUDE.mdを変更した場合（反映にはセッション再起動が確実）</li>
+  <li>Dockerコンテナを再起動した場合（tmuxセッションも消える）</li>
+</ul>
+
+<pre><code># 再起動コマンド
+docker exec -u claude claude-code-mybot tmux kill-session -t my-channel 2>/dev/null
+docker exec -d -u claude -w /repos claude-code-mybot \
+  tmux new-session -d -s my-channel \
+  'claude --channels plugin:discord@claude-plugins-official --dangerously-skip-permissions'</code></pre>
+
+<!-- ===== 10. Step 7 ===== -->
+<h2 id="step7">10. Step 7: 動作確認</h2>
+
+<div class="section">
+<h3>確認手順</h3>
+<ol>
+  <li>設定したチャンネルにテストメッセージを送信</li>
+  <li>Botが応答するか確認</li>
+  <li>応答しない場合、tmuxの出力を確認:
+    <pre><code>docker exec -u claude claude-code-mybot tmux capture-pane -t my-channel -p</code></pre>
+  </li>
+</ol>
+</div>
+
+<div class="section">
+<h3>チェックリスト</h3>
+<table>
+  <tr><th>確認項目</th><th>確認方法</th></tr>
+  <tr><td>Listening表示がある</td><td>tmux capture-pane で確認</td></tr>
+  <tr><td>Botがサーバーにいる</td><td>Discordのメンバーリストで確認</td></tr>
+  <tr><td>チャンネルIDが正しい</td><td>access.jsonのIDを開発者モードで検証</td></tr>
+  <tr><td>Botにチャンネル閲覧権限がある</td><td>サーバー設定 → チャンネル権限を確認</td></tr>
+  <tr><td>DM受信設定がON</td><td>サーバーのプライバシー設定を確認</td></tr>
+</table>
+</div>
+
+<!-- ===== 11. ハマりポイント ===== -->
+<h2 id="pitfalls">11. ハマりポイント集</h2>
+
+<div class="error-box">
+<div class="error-box-title">1. DM受信がブロックされてペアリングできない（最重要）</div>
+<p><strong>症状:</strong> Listening状態なのにメッセージが一切届かない</p>
+<p><strong>原因:</strong> Discordサーバーの「サーバーメンバーからのダイレクトメッセージを許可する」がOFF</p>
+<p><strong>対策:</strong> サーバーのプライバシー設定でDMをONにする。ペアリング完了後はOFFに戻してもOK</p>
+</div>
+
+<div class="error-box">
+<div class="error-box-title">2. bunがPATHに入っていない</div>
+<p><strong>症状:</strong> <code>spawn bun ENOENT</code> でプラグインが起動しない</p>
+<p><strong>原因:</strong> bunのインストール先（<code>~/.bun/bin/</code>）がPATHに含まれていない</p>
+<p><strong>対策:</strong> <code>ln -sf /home/claude/.bun/bin/bun /usr/local/bin/bun</code></p>
+</div>
+
+<div class="error-box">
+<div class="error-box-title">3. rootユーザーでは --dangerously-skip-permissions が使えない</div>
+<p><strong>症状:</strong> 起動時にエラーで停止</p>
+<p><strong>原因:</strong> セキュリティ制約でrootユーザーでのbypass permissionsは禁止</p>
+<p><strong>対策:</strong> Dockerfileで非rootユーザー（claude等）を作成して使用</p>
+</div>
+
+<div class="error-box">
+<div class="error-box-title">4. bypass permissions の確認プロンプトで停止する</div>
+<p><strong>症状:</strong> tmux内で「Yes, I accept」の選択画面で止まる</p>
+<p><strong>原因:</strong> settings.jsonに <code>skipDangerousModePermissionPrompt</code> がない</p>
+<p><strong>対策:</strong> settings.jsonに <code>"skipDangerousModePermissionPrompt": true</code> を追加</p>
+</div>
+
+<div class="error-box">
+<div class="error-box-title">5. 同じBotトークンでローカルとVPSが二重接続</div>
+<p><strong>症状:</strong> 全てのメッセージに2回応答する</p>
+<p><strong>原因:</strong> ローカルPC と VPS で同じトークンのBotが同時稼働</p>
+<p><strong>対策:</strong> ローカルのプロセスを停止する。1トークン = 1プロセスの原則を守る</p>
+</div>
+
+<div class="error-box">
+<div class="error-box-title">6. WebhookメッセージにはClaude Channelsは反応しない</div>
+<p><strong>症状:</strong> Webhook経由の投稿にBotが無反応</p>
+<p><strong>原因:</strong> Bot / Webhook経由のメッセージは無視される仕様</p>
+<p><strong>対策:</strong> 人間が直接投稿するか、別の仕組み（スラッシュコマンド等）を使う</p>
+</div>
+
+<div class="warn-box">
+<div class="warn-box-title">7. docker-compose.yml のインデントミス</div>
+<p><strong>症状:</strong> <code>docker compose config</code> でバリデーションエラー</p>
+<p><strong>対策:</strong> サービス追加時は <code>docker compose config --quiet</code> で毎回検証する</p>
+</div>
+
+<!-- ===== 12. 共存パターン ===== -->
+<h2 id="coexist">12. 既存Botとの共存パターン</h2>
+
+<p>既にNode.js等で作ったBotがある場合、Claude Channelsと共存させることができます。</p>
+
+<h3>パターンA: チャンネル分離</h3>
+<p>既存BotとClaude Channelsで担当チャンネルを完全に分ける。最もシンプル。</p>
+<table>
+  <tr><th>チャンネル</th><th>担当</th></tr>
+  <tr><td>#channel-a</td><td>既存Bot（Node.js）</td></tr>
+  <tr><td>#channel-b</td><td>Claude Channels</td></tr>
+</table>
+
+<h3>パターンB: 同じチャンネルで共存（requireMention）</h3>
+<p>既存Botはリアクション駆動、Claude Channelsはメンション時のみ反応。</p>
+<table>
+  <tr><th>トリガー</th><th>担当</th></tr>
+  <tr><td>メッセージ投稿</td><td>既存Bot（リアクション追加）</td></tr>
+  <tr><td>リアクション押下</td><td>既存Bot（処理実行）</td></tr>
+  <tr><td>@BotName メンション</td><td>Claude Channels（壁打ち対応）</td></tr>
+</table>
+<p><code>access.json</code> で <code>"requireMention": true</code> に設定することで実現できます。</p>
+
+<h3>パターンC: 段階的移行</h3>
+<ol>
+  <li>Claude Channelsを追加（既存Botと並行稼働）</li>
+  <li>動作確認後、既存Botのコードから該当チャンネルの処理を削除</li>
+  <li>最終的にClaude Channelsに一本化</li>
+</ol>
+
+<div class="warn-box">
+<div class="warn-box-title">移行時の注意: 二重応答</div>
+<p>移行期間中は、同じチャンネルに複数のBotが反応して二重応答になります。動作確認ができたら速やかに既存Bot側のコードを削除してください。</p>
+</div>
+
+<div class="section" style="margin-top: 3rem; text-align: center; color: #8b949e;">
+  <p>Claude Code Channels × Discord 導入ガイド</p>
+  <p>最終更新: 2026年3月</p>
+</div>
+
+</div>
+</body>
+</html>
